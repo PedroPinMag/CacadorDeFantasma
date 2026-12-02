@@ -1,0 +1,12 @@
+# Copie para terraform.tfvars e ajuste conforme o seu ambiente.
+aws_region         = "us-east-1"
+project_name       = "cacador-de-fantasma"
+environment        = "prod"
+image_tag          = "latest"
+task_cpu           = 256
+task_memory        = 512
+desired_count      = 1
+log_retention_days = 14
+
+# Opcional: deixe comentado para gerar automaticamente uma SECRET_KEY no Secrets Manager
+# django_secret_key = "sua-secret-key-django"
