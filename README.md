@@ -183,18 +183,17 @@ O diretório `infra/` contém templates equivalentes em **Terraform** (`infra/te
 
 ### Arquitetura provisionada
 
-```text
-Internet
-   │  HTTP :80
-   ▼
-Application Load Balancer (ALB) — 2 Subnets Públicas (2 AZs)
-   │  HTTP :8000 (Security Group restrito ao ALB)
-   ▼
-ECS Fargate Service (1 task, 0.25 vCPU / 512 MiB)
-   ├── Imagem Docker puxada do Amazon ECR (scan-on-push + lifecycle de 5 imagens)
-   ├── SECRET_KEY injetada via AWS Secrets Manager
-   └── Logs centralizados no Amazon CloudWatch Logs (retenção de 14 dias)
+```mermaid
+flowchart LR
+    U["Passageiros (Browser / Geolocation API)"] -->|"POST /api/update-location/ (5s)"| ALB["Application Load Balancer (2 AZs)"]
+    V["Usuários (Leaflet.js Map)"] -->|"GET /api/fantasminha-locations/"| ALB
+    ALB -->|"HTTP :8000 (SG restrito)"| ECS["ECS Fargate (Django + Gunicorn)"]
+    ECR["Amazon ECR (Docker + scan-on-push)"] --> ECS
+    SM["AWS Secrets Manager (SECRET_KEY)"] --> ECS
+    ECS --> CW["Amazon CloudWatch Logs (14 dias)"]
 ```
+
+> **Detalhes dos recursos:** 1 task ECS (`0.25 vCPU / 512 MiB`), 2 subnets públicas em 2 AZs, Security Group do ECS restrito ao ALB e lifecycle policy de 5 imagens no ECR.
 
 > **Considerações arquiteturais importantes:**
 > - **Estado em memória (`desired_count = 1`):** Como `public/location_store.py` armazena localizações na memória do processo Python, os templates iniciam com `1` task ECS e o Gunicorn usa `--workers 1 --threads 4`. Para escalar horizontalmente (`desired_count > 1`), recomenda-se migrar o armazenamento de localizações para **Amazon ElastiCache (Redis)**.
